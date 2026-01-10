@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.contrib.auth.models import User, Group
-from .models import Expense, ExternalIncome, Income, UserProfile, Family
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from .models import Expense, ExternalIncome, Income, UserProfile, Family
 
 class FamilySerializer(serializers.ModelSerializer):
     class Meta:
@@ -29,30 +29,30 @@ class UserSerializer(serializers.ModelSerializer):
         return data
 
     def create(self, validated_data):
-        family_code = validated_data.get('family_code')
-        family_name = validated_data.get('family_name')
+        family_code = validated_data.pop('family_code', None)
+        family_name = validated_data.pop('family_name', None)
+        password = validated_data.pop('password')
         
         user = User.objects.create_user(
             username=validated_data['username'],
-            password=validated_data['password']
+            password=password
         )
 
         if family_name:
             family = Family.objects.create(name=family_name)
             provider_group, _ = Group.objects.get_or_create(name='providers')
             user.groups.add(provider_group)
-            
         else:
             try:
                 family = Family.objects.get(join_code=family_code)
             except Family.DoesNotExist:
                 user.delete()
-                raise serializers.ValidationError({"family_code": "Invalid family join code."})
+                raise serializers.ValidationError({"family_code": "كود خاطئ"})
 
         user.profile.family = family
         user.profile.save()
         return user
-    
+
 class FamilyMemberSerializer(serializers.ModelSerializer):
     is_provider = serializers.SerializerMethodField()
     balance_overview = serializers.SerializerMethodField()
@@ -86,7 +86,7 @@ class IncomeReceiveSerializer(serializers.ModelSerializer):
 
     def validate_amount(self, value):
         if value <= 0:
-            raise serializers.ValidationError("Amount must be positive.")
+            raise serializers.ValidationError("يجب أن تكون القيمة موجبة.")
         return value
 
     def create(self, validated_data):
@@ -104,8 +104,7 @@ class IncomeReceiveSerializer(serializers.ModelSerializer):
         if sender == recipient:
             raise serializers.ValidationError({'sender_username': 'Sender and recipient cannot be the same.'})
 
-        income = Income.objects.create(sender=sender, recipient=recipient, **validated_data)
-        return income
+        return Income.objects.create(sender=sender, recipient=recipient, **validated_data)
 
 class IncomeSerializer(serializers.ModelSerializer):
     sender = serializers.StringRelatedField()
@@ -141,31 +140,23 @@ class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
 
     def validate(self, attrs):
         data = super().validate(attrs)
-        groups = self.user.groups.all()
-        data['groups'] = [group.name for group in groups]
+        data['groups'] = list(self.user.groups.values_list('name', flat=True))
         return data
-
 
 class ExternalIncomeSerializer(serializers.ModelSerializer):
     class Meta:
         model = ExternalIncome
-        fields = [
-            'amount',
-            'currency',
-            'source',
-            'date',
-            'is_initial_balance',
-        ]
+        fields = ['id', 'amount', 'currency', 'source', 'date', 'is_initial_balance']
+        read_only_fields = ['id']
 
     def validate_amount(self, value):
         if value <= 0:
-            raise serializers.ValidationError("Amount must be positive.")
+            raise serializers.ValidationError("يجب أن تكون القيمة موجبة.")
         return value
 
     def create(self, validated_data):
-        user = self.context['request'].user
         return ExternalIncome.objects.create(
-            recipient=user,
+            recipient=self.context['request'].user,
             **validated_data
         )
 

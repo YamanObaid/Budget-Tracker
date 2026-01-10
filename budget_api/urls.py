@@ -1,6 +1,8 @@
 from django.urls import path
+from rest_framework_simplejwt.views import TokenRefreshView
 from .views import (
     CombinedIncomeListView,
+    ExternalIncomeDetailView,
     ExternalIncomeView,
     FamilyCodeView,
     FamilyMemberListView,
@@ -18,9 +20,7 @@ from .views import (
     IncomeListView,
     StatisticsView,
 )
-from rest_framework_simplejwt.views import (
-    TokenRefreshView,
-)
+
 urlpatterns = [
     path('register/', RegisterView.as_view(), name='register'),
     path('token/', MyTokenObtainPairView.as_view(), name='token_obtain_pair'),
@@ -38,6 +38,7 @@ urlpatterns = [
     path('income/history/', IncomeListView.as_view(), name='income-history'),
     path('income/<int:pk>/', IncomeDetailView.as_view(), name='income-detail'),
     path('income/external/', ExternalIncomeView.as_view(), name='income-external'),
+    path('income/external/<int:pk>/', ExternalIncomeDetailView.as_view(), name='external-income-detail'),
     path('income/list/', CombinedIncomeListView.as_view(), name='combined-income'),
 
     path('balance/', UserBalanceView.as_view(), name='user-balance'),
