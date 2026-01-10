@@ -1,7 +1,3 @@
-Here is a comprehensive README file based on the code provided. It covers the application's architecture, features, installation, and API usage.
-
-***
-
 # Family Budget Tracker API
 
 A robust Django-based REST API designed to help families manage their finances collaboratively. This application allows users to track expenses, manage multiple currencies, handle internal transfers between family members, and monitor external income sources, all within a secure, role-based environment.
