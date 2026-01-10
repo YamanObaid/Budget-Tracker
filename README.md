@@ -88,6 +88,10 @@ A robust Django-based REST API designed to help families manage their finances c
 
 ---
 
+## 📖 Detailed Documentation
+For a complete guide on request bodies, parameters, and response examples, please refer to the **[Full API Documentation](API_DOCUMENTATION.md)**.
+
+---
 ## 📦 Installation & Setup
 
 1.  **Clone the repository:**
