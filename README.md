@@ -155,7 +155,3 @@ A robust Django-based REST API designed to help families manage their finances c
     "currency": "USD"
 }
 ```
-
----
-
-Is there anything else you would like to know about the code or specific API functionality?
