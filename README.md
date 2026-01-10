@@ -1,287 +1,165 @@
-# Personal Finance API Documentation
+Here is a comprehensive README file based on the code provided. It covers the application's architecture, features, installation, and API usage.
 
-Welcome to the Personal Finance API. This API allows users to track their income, expenses, and overall financial balances across multiple currencies.
+***
 
-The core feature is a secure, two-party consent system for handling payments between users. This ensures that no user's balance can be affected without their explicit approval, providing a safe and reliable transaction environment.
+# Family Budget Tracker API
 
-## Key Features
+A robust Django-based REST API designed to help families manage their finances collaboratively. This application allows users to track expenses, manage multiple currencies, handle internal transfers between family members, and monitor external income sources, all within a secure, role-based environment.
 
-- **User Authentication:** Secure user registration and login using JWT (JSON Web Tokens).
-    
-- **Dynamic Balances:** Automatically calculates and displays a user's total balance for each currency based on their financial activities.
-    
-- **Secure Income Management:** A robust "send-then-approve" workflow for user-to-user payments. Transactions remain `pending` until the recipient either `approves` or `rejects` them.
-    
-- **Expense & External Income Tracking:** Simple endpoints for logging personal expenses and income from external sources.
-    
+## 🚀 Key Features
 
-## Authentication
+### 👨‍👩‍👧‍👦 Family Management
+*   **Dual Registration Modes**:
+    *   **Create Family**: Users can start a new family group upon registration. The creator is automatically assigned the **Provider** (Admin) role.
+    *   **Join Family**: Users can join an existing family using a unique **Join Code**.
+*   **Family Code**: View and share the unique 4-character hex code to invite new members.
+*   **Member Management**: View all family members and their statuses.
 
-Authentication is handled via JWT. To access protected endpoints, you must first obtain an access token and include it in the `Authorization` header of your requests as a Bearer token.
+### 🛡️ Role-Based Access Control (RBAC)
+*   **Providers (Admins)**:
+    *   Can view expense histories of other family members.
+    *   Can promote or demote other members to/from the Provider role.
+    *   Safety checks prevent a family from being left without a provider.
+*   **Members**:
+    *   Can manage their own expenses and incomes.
+    *   Can view their own statistics and balances.
 
-### 1. Register New User
+### 💰 Financial Tracking
+*   **Multi-Currency Support**: Seamlessly handle balances and transactions in different currencies (e.g., USD, SYP) simultaneously.
+*   **Expenses**:
+    *   Detailed logging with categories (Groceries, Transport, Bills, etc.).
+    *   Track quantity, units, and precise pricing.
+    *   Advanced search and filtering by date range, category, or text.
+*   **Income**:
+    *   **External Income**: Log income from outside sources (Salary, Gifts, Initial Balance).
+    *   **Internal Transfers**: Send and receive money between family members.
 
-Creates a new user account. A `UserProfile` is automatically created for the new user.
-
-- **Endpoint:** `POST /register/`
-    
-- **Authentication:** None
-    
-- **Request Body:**
-    
-    ```json
-    {
-        "username": "newuser",
-        "email": "newuser@example.com",
-        "password": "a-strong-password"
-    }
-    ```
-    
-- **Success Response (201 Created):**
-    
-    ```json
-    {
-        "username": "newuser",
-        "email": "newuser@example.com"
-    }
-    ```
-    
-
-### 2. Login (Get JWT Tokens)
-
-Authenticates a user and provides `access` and `refresh` tokens.
-
-- **Endpoint:** `POST /api/token/`
-    
-- **Authentication:** None
-    
-- **Request Body:**
-    
-    ```json
-    {
-        "username": "newuser",
-        "password": "a-strong-password"
-    }
-    ```
-    
-- **Success Response (200 OK):**
-    
-    ```json
-    {
-        "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-        "access": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-    }
-    ```
-    
+### 📊 Analytics & Balances
+*   **Real-time Balance**: Automatically calculated based on total income (internal + external) minus total expenses per currency.
+*   **Statistics**:
+    *   Date-range filtered reports.
+    *   Spending breakdown by category percentages.
+    *   Total income vs. total expense per currency.
 
 ---
 
-## User Profile
-
-### 1. Get User Profile & Balances
-
-Retrieves the authenticated user's profile details and a dynamically calculated summary of their financial balances. The balance is calculated as: `(approved received income + external income) - (approved sent income + expenses)`.
-
-- **Endpoint:** `GET /profile/`
-    
-- **Authentication:** Bearer Token required
-    
-- **Success Response (200 OK):**
-    
-    ```json
-    {
-        "user": {
-            "id": 1,
-            "username": "testuser",
-            "email": "test@example.com"
-        },
-        "balances": {
-            "USD": "550.00",
-            "EUR": "-50.00"
-        }
-    }
-    ```
-    
+## 🛠️ Tech Stack
+*   **Framework**: Django & Django REST Framework (DRF)
+*   **Authentication**: JWT (JSON Web Tokens) via `rest_framework_simplejwt`
+*   **Database**: SQLite (Default) / Compatible with PostgreSQL/MySQL
 
 ---
 
-## Income Management (Send/Approve System)
+## 🔌 API Endpoints
 
-This system manages peer-to-peer payments. A transaction only affects user balances after it is explicitly approved by the recipient.
+### Authentication
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| POST | `/api/register/` | Register a new user (requires `family_name` to create or `family_code` to join). |
+| POST | `/api/token/` | Login and obtain JWT access/refresh tokens. |
+| POST | `/api/token/refresh/` | Refresh access token. |
 
-### Workflow:
+### Family & Members
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| GET | `/api/family/code/` | Retrieve the family name and join code. |
+| GET | `/api/family/members/` | List all family members (Provider only). |
+| PATCH | `/api/family/members/<id>/role/` | Promote/Demote a member (Provider only). |
+| GET | `/api/auth/usernames/` | Get a list of usernames in the family (for transfers). |
 
-1. **Initiation:** A user (the "sender") creates a payment request for another user (the "recipient"). A new `Income` object is created with a `pending` status.
-    
-2. **Recipient Action:** The recipient can view the pending request and choose to either **approve** or **reject** it.
-    
-3. **Cancellation (Optional):** The sender can cancel a payment request as long as it is still `pending`.
-    
-4. **Completion:** If approved, the status changes to `approved`, and the balances of both users are updated. If rejected, the status changes to `rejected`, and no balances are affected.
-    
+### Expenses
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| GET/POST | `/api/expenses/` | List or Create expenses. Supports filters: `startDate`, `endDate`, `category`, `search`. |
+| GET/PUT/DEL| `/api/expenses/<id>/` | Retrieve, update, or delete a specific expense. |
 
-### Endpoints
+### Income
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| POST | `/api/income/receive/` | Record an internal payment received from another family member. |
+| POST | `/api/income/external/` | Record external income (e.g., Salary). |
+| GET | `/api/income/list/` | Get a unified list of all incomes (Internal & External). |
+| GET | `/api/income/history/` | Get history of internal transfers (Sent & Received). |
+| GET/PUT/DEL| `/api/income/external/<id>/` | Manage specific external income records. |
 
-#### 1. Send Payment Request
-
-Creates a new payment request and sets its status to `pending`.
-
-- **Endpoint:** `POST /income/send/`
-    
-- **Authentication:** Bearer Token required
-    
-- **Request Body:**
-    
-    ```json
-    {
-        "recipient_username": "receiverUser",
-        "amount": "150.00",
-        "currency": "USD",
-        "description": "Payment for project work"
-    }
-    ```
-    
-- **Success Response (201 Created):**
-    
-    ```json
-    {
-        "id": 5,
-        "sender": "senderUser",
-        "recipient": "receiverUser",
-        "created_at": "2024-06-18T16:05:00.123Z",
-        "processed_at": null,
-        "amount": "150.00",
-        "currency": "USD",
-        "description": "Payment for project work",
-        "status": "pending"
-    }
-    ```
-    
-
-#### 2. Approve a Payment
-
-Allows the **recipient** of a payment request to approve it.
-
-- **Endpoint:** `POST /income/<int:pk>/approve/`
-    
-- **Authentication:** Bearer Token required (must be the recipient)
-    
-- **Request Body:** Empty
-    
-- **Success Response (200 OK):**
-    
-    ```json
-    {
-        "success": "Payment approved."
-    }
-    ```
-    
-- **Error Response (400 Bad Request):** If the payment is not pending.
-    
-    ```json
-    {
-        "error": "This payment is already 'approved'."
-    }
-    ```
-    
-
-#### 3. Reject a Payment
-
-Allows the **recipient** of a payment request to reject it.
-
-- **Endpoint:** `POST /income/<int:pk>/reject/`
-    
-- **Authentication:** Bearer Token required (must be the recipient)
-    
-- **Request Body:** Empty
-    
-- **Success Response (200 OK):**
-    
-    ```json
-    {
-        "success": "Payment rejected."
-    }
-    ```
-    
-
-#### 4. Cancel a Payment Request
-
-Allows the **sender** to cancel (delete) a payment request that is still `pending`.
-
-- **Endpoint:** `DELETE /income/<int:pk>/`
-    
-- **Authentication:** Bearer Token required (must be the sender)
-    
-- **Success Response (204 No Content):** An empty response indicates successful deletion.
-    
-- **Error Response (403 Forbidden):** If the user is not the sender or the payment is not pending.
-    
-
-#### 5. List Income Transactions
-
-Lists all income transactions (sent and received, regardless of status) for the authenticated user.
-
-- **Endpoint:** `GET /income/`
-    
-- **Authentication:** Bearer Token required
-    
-- **Success Response (200 OK):**
-    
-    ```json
-    [
-        {
-            "id": 5,
-            "sender": "senderUser",
-            "recipient": "receiverUser",
-            "status": "pending",
-            // ... other fields
-        },
-        {
-            "id": 4,
-            "sender": "anotherUser",
-            "recipient": "receiverUser",
-            "status": "approved",
-            // ... other fields
-        }
-    ]
-    ```
-    
+### Statistics & Provider Tools
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| GET | `/api/balance/` | Get current user balance for all currencies. |
+| GET | `/api/statistics/` | Get financial stats. Providers can query other users via `username` param. |
+| GET | `/api/provider/all-user-profiles/` | List detailed profiles of family members (Provider only). |
+| GET | `/api/provider/users/<id>/expenses/` | View specific user expenses (Provider only). |
 
 ---
 
-## Expenses & External Incomes
+## 📦 Installation & Setup
 
-These endpoints are for managing transactions that only involve the user and an external entity.
-
-### 1. List/Create Expenses
-
-- **Endpoint:** `GET /expenses/` (List), `POST /expenses/` (Create)
-    
-- **Authentication:** Bearer Token required
-    
-- **POST Request Body:**
-    
-    ```json
-    {
-        "name": "Office Supplies",
-        "price": "75.50",
-        "currency": "USD"
-    }
+1.  **Clone the repository:**
+    ```bash
+    git clone <repository_url>
+    cd <project_directory>
     ```
-    
 
-### 2. List/Create External Incomes
-
-- **Endpoint:** `GET /external-incomes/` (List), `POST /external-incomes/` (Create)
-    
-- **Authentication:** Bearer Token required
-    
-- **POST Request Body:**
-    
-    ```json
-    {
-        "source": "Client ABC",
-        "amount": "1200.00",
-        "currency": "USD"
-    }
+2.  **Create a virtual environment:**
+    ```bash
+    python -m venv venv
+    source venv/bin/activate  # On Windows: venv\Scripts\activate
     ```
+
+3.  **Install dependencies:**
+    *(Note: Ensure you have `django`, `djangorestframework`, and `djangorestframework-simplejwt` installed)*
+    ```bash
+    pip install django djangorestframework djangorestframework-simplejwt
+    ```
+
+4.  **Run Migrations:**
+    ```bash
+    python manage.py migrate
+    ```
+
+5.  **Run the Server:**
+    ```bash
+    python manage.py runserver
+    ```
+
+---
+
+## 📝 Usage Examples
+
+### Registration (Creating a Family)
+**POST** `/api/register/`
+```json
+{
+    "username": "dad_account",
+    "password": "securepassword",
+    "family_name": "The Smiths"
+}
+```
+*Response includes the new `family_join_code`.*
+
+### Registration (Joining a Family)
+**POST** `/api/register/`
+```json
+{
+    "username": "son_account",
+    "password": "securepassword",
+    "family_code": "A1B2"
+}
+```
+
+### Adding an Expense
+**POST** `/api/expenses/`
+```json
+{
+    "date": "2023-10-27",
+    "category": "بقالة",
+    "type": "Milk and Eggs",
+    "quantity": "1",
+    "price": "25.50",
+    "currency": "USD"
+}
+```
+
+---
+
+Is there anything else you would like to know about the code or specific API functionality?
